@@ -1,8 +1,53 @@
-const GITHUB_OWNER = "H4K4ISHIN";
-const GITHUB_REPO = "Blaze-Client";
-const GITHUB_RELEASES_API = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases`;
-const GITHUB_LATEST_INSTALLER = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest/download/BlazeClient-Installer.exe`;
-const GITHUB_LATEST_ZIP = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest/download/BlazeClient-Update.zip`;
+const ADMIN_EMAIL = "kt5359548@gmail.com";
+const DEFAULT_INSTALLER_PATH = "./downloads/BlazeClient-Installer.exe";
+
+const STORAGE_KEYS = {
+  USERS: "blaze_users_v1",
+  SESSION: "blaze_session_v1",
+};
+
+// Default installer metadata (used until admin uploads a new .exe)
+let activeInstaller = {
+  version: "1.2.4",
+  fileName: "BlazeClient-Installer.exe",
+  sizeText: "71.4 MB",
+  url: DEFAULT_INSTALLER_PATH,
+  isCustomBlob: false,
+};
+
+// ---------- IndexedDB for storing uploaded .exe installers locally ----------
+const BlazeDB = {
+  dbName: "BlazeClientDB",
+  storeName: "installers",
+  open() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(this.dbName, 1);
+      req.onupgradeneeded = () => {
+        req.result.createObjectStore(this.storeName);
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  },
+  async saveInstaller(record) {
+    const db = await this.open();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(this.storeName, "readwrite");
+      tx.objectStore(this.storeName).put(record, "latest");
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  },
+  async getInstaller() {
+    const db = await this.open();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(this.storeName, "readonly");
+      const req = tx.objectStore(this.storeName).get("latest");
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    });
+  },
+};
 
 function formatBytes(bytes) {
   if (!bytes || Number.isNaN(bytes)) return "Unknown size";
@@ -10,160 +55,26 @@ function formatBytes(bytes) {
   return `${mb.toFixed(1)} MB`;
 }
 
-function cleanDigest(digest) {
-  if (!digest) return "Check GitHub Release page for SHA-256";
-  return digest.replace(/^sha256:/i, "");
-}
-
-// Fallback release data (synced from H4K4ISHIN/Blaze-Client v1.2.4)
-const RELEASES = {
-  stable: {
-    version: "1.2.4",
-    releaseUrl: `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`,
-    windows: {
-      label: "Windows",
-      subtitle: "v1.2.4 • Windows 10 / 11 (x64)",
-      fileName: "BlazeClient-Installer.exe",
-      meta: "71.4 MB • Windows 10/11",
-      checksum: "04a8a2ce72d1e28fdf15a3129c067a1cda6f5af904025fea2b1b402cbd9f3550",
-      url: GITHUB_LATEST_INSTALLER,
-    },
-    macos: {
-      label: "macOS",
-      subtitle: "v1.2.4 • Portable Archive (macOS / Manual)",
-      fileName: "BlazeClient-Update.zip",
-      meta: "5.8 MB • Universal Archive",
-      checksum: "52bef89056f010cb32e91a7412bb49e2093bd50bae5c1f13d556f0c1867cb1c5",
-      url: GITHUB_LATEST_ZIP,
-    },
-    linux: {
-      label: "Linux",
-      subtitle: "v1.2.4 • Portable Archive (Linux / Manual)",
-      fileName: "BlazeClient-Update.zip",
-      meta: "5.8 MB • Portable Archive",
-      checksum: "52bef89056f010cb32e91a7412bb49e2093bd50bae5c1f13d556f0c1867cb1c5",
-      url: GITHUB_LATEST_ZIP,
-    },
-  },
-  beta: {
-    version: "1.2.4",
-    isFallbackToStable: true,
-    releaseUrl: `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`,
-    windows: {
-      label: "Windows",
-      subtitle: "v1.2.4 • Latest Stable (No Beta Published)",
-      fileName: "BlazeClient-Installer.exe",
-      meta: "71.4 MB • Windows 10/11",
-      checksum: "04a8a2ce72d1e28fdf15a3129c067a1cda6f5af904025fea2b1b402cbd9f3550",
-      url: GITHUB_LATEST_INSTALLER,
-    },
-    macos: {
-      label: "macOS",
-      subtitle: "v1.2.4 • Portable Archive (No Beta Published)",
-      fileName: "BlazeClient-Update.zip",
-      meta: "5.8 MB • Universal Archive",
-      checksum: "52bef89056f010cb32e91a7412bb49e2093bd50bae5c1f13d556f0c1867cb1c5",
-      url: GITHUB_LATEST_ZIP,
-    },
-    linux: {
-      label: "Linux",
-      subtitle: "v1.2.4 • Portable Archive (No Beta Published)",
-      fileName: "BlazeClient-Update.zip",
-      meta: "5.8 MB • Portable Archive",
-      checksum: "52bef89056f010cb32e91a7412bb49e2093bd50bae5c1f13d556f0c1867cb1c5",
-      url: GITHUB_LATEST_ZIP,
-    },
-  },
-};
-
-function pickAsset(assets, patterns) {
-  for (const pattern of patterns) {
-    const found = assets.find((a) => pattern.test(a.name));
-    if (found) return found;
-  }
-  return assets[0] || null;
-}
-
-function mapReleaseToChannel(release, isFallbackToStable = false) {
-  const version = (release.tag_name || release.name || "latest").replace(/^v/i, "");
-  const assets = Array.isArray(release.assets) ? release.assets : [];
-
-  const winAsset = pickAsset(assets, [/\.exe$/i, /\.msi$/i, /installer/i, /\.zip$/i]);
-  const macAsset = pickAsset(assets, [/\.dmg$/i, /\.pkg$/i, /mac/i, /update\.zip$/i, /\.zip$/i]);
-  const linuxAsset = pickAsset(assets, [/\.AppImage$/i, /\.deb$/i, /\.tar\.gz$/i, /linux/i, /update\.zip$/i, /\.zip$/i]);
-
-  const buildEntry = (label, asset, fallbackDesc, osNote) => {
-    if (!asset) {
-      return {
-        label,
-        subtitle: `v${version} • ${osNote}`,
-        fileName: "GitHub Release Page",
-        meta: fallbackDesc,
-        checksum: "Check GitHub Release page for SHA-256",
-        url: release.html_url || `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases`,
+async function loadActiveInstaller() {
+  try {
+    const saved = await BlazeDB.getInstaller();
+    if (saved && saved.blob) {
+      const blobUrl = URL.createObjectURL(saved.blob);
+      activeInstaller = {
+        version: saved.version,
+        fileName: saved.fileName,
+        sizeText: formatBytes(saved.size),
+        url: blobUrl,
+        isCustomBlob: true,
       };
     }
-    return {
-      label,
-      subtitle: `v${version} • ${osNote}${isFallbackToStable ? " (Latest Stable)" : ""}`,
-      fileName: asset.name,
-      meta: `${formatBytes(asset.size)} • ${fallbackDesc}`,
-      checksum: cleanDigest(asset.digest),
-      url: asset.browser_download_url,
-    };
-  };
-
-  return {
-    version,
-    isFallbackToStable,
-    releaseUrl: release.html_url,
-    windows: buildEntry("Windows", winAsset, "Windows 10/11", "Windows 10 / 11 (x64)"),
-    macos: buildEntry("macOS", macAsset, "macOS / Archive", macAsset && /\.(dmg|pkg)$/i.test(macAsset.name) ? "macOS Universal" : "Portable Archive (macOS)"),
-    linux: buildEntry("Linux", linuxAsset, "Linux / Archive", linuxAsset && /\.(AppImage|deb|tar\.gz)$/i.test(linuxAsset.name) ? "Linux (x86_64)" : "Portable Archive (Linux)"),
-  };
-}
-
-async function syncGitHubReleases() {
-  try {
-    const res = await fetch(GITHUB_RELEASES_API, {
-      headers: { Accept: "application/vnd.github+json" },
-    });
-    if (!res.ok) return;
-
-    const releases = await res.json();
-    if (!Array.isArray(releases) || releases.length === 0) return;
-
-    const published = releases.filter((r) => !r.draft);
-    const latestStable = published.find((r) => !r.prerelease) || published[0];
-    const latestBeta = published.find((r) => r.prerelease);
-
-    if (latestStable) {
-      RELEASES.stable = mapReleaseToChannel(latestStable, false);
-      const v = RELEASES.stable.version;
-      const badgeEl = document.getElementById("heroVersionBadge");
-      const launcherLabelEl = document.getElementById("launcherVersionLabel");
-      const ctaSubtitleEl = document.getElementById("ctaSubtitle");
-
-      if (badgeEl) badgeEl.textContent = `v${v} Released • Auto-synced with GitHub Releases`;
-      if (launcherLabelEl) launcherLabelEl.textContent = `Blaze Launcher v${v}`;
-      if (ctaSubtitleEl) ctaSubtitleEl.textContent = `Download Blaze Client v${v} directly from GitHub.`;
-    }
-
-    if (latestBeta) {
-      RELEASES.beta = mapReleaseToChannel(latestBeta, false);
-    } else if (latestStable) {
-      RELEASES.beta = mapReleaseToChannel(latestStable, true);
-    }
-
-    renderOSState();
-    if (modal.classList.contains("open")) {
-      renderModalState();
-    }
   } catch {
-    // Keep built-in fallback pointing to /releases/latest/download/
+    // Fallback to default web installer path
   }
+  renderInstallerUI();
 }
 
+// ---------- OS Selector & Direct Download ----------
 function detectOS() {
   const ua = navigator.userAgent.toLowerCase();
   if (ua.includes("mac")) return "macos";
@@ -172,7 +83,11 @@ function detectOS() {
 }
 
 let currentOS = detectOS();
-let currentChannel = "stable";
+const OS_LABELS = {
+  windows: { label: "Windows", note: "Windows 10/11" },
+  macos: { label: "macOS", note: "macOS Universal" },
+  linux: { label: "Linux", note: "Linux x64" },
+};
 
 const osPills = document.querySelectorAll(".os-pill");
 const primaryDownloadBtn = document.getElementById("primaryDownloadBtn");
@@ -180,18 +95,8 @@ const primaryDownloadLabel = document.getElementById("primaryDownloadLabel");
 const heroMetaText = document.getElementById("heroMetaText");
 const footerDownloadBtn = document.getElementById("footerDownloadBtn");
 
-const modal = document.getElementById("downloadModal");
-const modalCloseBtn = document.getElementById("modalCloseBtn");
-const modalSubtitle = document.getElementById("modalSubtitle");
-const modalFileName = document.getElementById("modalFileName");
-const modalFileSize = document.getElementById("modalFileSize");
-const modalChecksum = document.getElementById("modalChecksum");
-const modalDirectDownloadBtn = document.getElementById("modalDirectDownloadBtn");
-const copyChecksumBtn = document.getElementById("copyChecksumBtn");
-const channelBtns = document.querySelectorAll(".channel-btn");
-
-function renderOSState() {
-  const pkg = RELEASES.stable[currentOS];
+function renderInstallerUI() {
+  const osInfo = OS_LABELS[currentOS];
 
   osPills.forEach((pill) => {
     const isActive = pill.dataset.os === currentOS;
@@ -199,88 +104,398 @@ function renderOSState() {
     pill.setAttribute("aria-selected", String(isActive));
   });
 
-  primaryDownloadLabel.textContent = `Download for ${pkg.label}`;
-  heroMetaText.innerHTML = `Installer: <code>${pkg.fileName}</code> &bull; ${pkg.meta}`;
+  primaryDownloadLabel.textContent = `Download for ${osInfo.label}`;
+  heroMetaText.innerHTML = `Installer: <code>${activeInstaller.fileName}</code> &bull; v${activeInstaller.version} &bull; ${activeInstaller.sizeText} &bull; ${osInfo.note}`;
+
+  const badgeEl = document.getElementById("heroVersionBadge");
+  const launcherLabelEl = document.getElementById("launcherVersionLabel");
+  const adminCurrentFile = document.getElementById("adminCurrentFile");
+  const adminCurrentMeta = document.getElementById("adminCurrentMeta");
+
+  if (badgeEl) badgeEl.textContent = `v${activeInstaller.version} Official Installer • Direct Web Download`;
+  if (launcherLabelEl) launcherLabelEl.textContent = `Blaze Launcher v${activeInstaller.version}`;
+  if (adminCurrentFile) adminCurrentFile.textContent = activeInstaller.fileName;
+  if (adminCurrentMeta) {
+    adminCurrentMeta.textContent = `v${activeInstaller.version} • ${activeInstaller.sizeText} • ${
+      activeInstaller.isCustomBlob ? "Uploaded by Admin" : "Default Web Installer"
+    }`;
+  }
 }
 
-function renderModalState() {
-  const pkg = RELEASES[currentChannel][currentOS];
-  modalSubtitle.textContent = pkg.subtitle;
-  modalFileName.textContent = pkg.fileName;
-  modalFileSize.textContent = `${pkg.meta} • GitHub Release`;
-  modalChecksum.textContent = pkg.checksum;
-  modalDirectDownloadBtn.setAttribute("href", pkg.url);
-  modalDirectDownloadBtn.setAttribute("download", pkg.fileName);
-
-  channelBtns.forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.channel === currentChannel);
-  });
-}
-
-function triggerDownload(url, fileName) {
+function triggerDirectDownload() {
   const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName || "";
-  link.rel = "noopener noreferrer";
+  link.href = activeInstaller.url;
+  link.download = activeInstaller.fileName;
   document.body.appendChild(link);
   link.click();
   link.remove();
 }
 
-function openModalAndDownload() {
-  const pkg = RELEASES[currentChannel][currentOS];
-  if (pkg && pkg.url) {
-    triggerDownload(pkg.url, pkg.fileName);
-  }
-}
-
-function closeModal() {
-  modal.classList.remove("open");
-  modal.setAttribute("aria-hidden", "true");
-}
-
 osPills.forEach((pill) => {
   pill.addEventListener("click", () => {
     currentOS = pill.dataset.os;
-    renderOSState();
+    renderInstallerUI();
   });
 });
 
-primaryDownloadBtn.addEventListener("click", openModalAndDownload);
-footerDownloadBtn.addEventListener("click", openModalAndDownload);
-modalCloseBtn.addEventListener("click", closeModal);
+primaryDownloadBtn.addEventListener("click", triggerDirectDownload);
+footerDownloadBtn.addEventListener("click", triggerDirectDownload);
 
-modal.addEventListener("click", (e) => {
-  if (e.target === modal) closeModal();
-});
+// ---------- Account System (Email + One-Time Code + Username + Admin) ----------
+const navAuthBtn = document.getElementById("navAuthBtn");
+const navAccountPill = document.getElementById("navAccountPill");
+const navAvatar = document.getElementById("navAvatar");
+const navUsername = document.getElementById("navUsername");
+const navAdminBadge = document.getElementById("navAdminBadge");
+const openAdminBtn = document.getElementById("openAdminBtn");
+const signOutBtn = document.getElementById("signOutBtn");
 
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && modal.classList.contains("open")) {
-    closeModal();
-  }
-});
+const authModal = document.getElementById("authModal");
+const authCloseBtn = document.getElementById("authCloseBtn");
+const authStepEmail = document.getElementById("authStepEmail");
+const authStepOtp = document.getElementById("authStepOtp");
+const authStepUsername = document.getElementById("authStepUsername");
 
-channelBtns.forEach((btn) => {
-  btn.addEventListener("click", () => {
-    currentChannel = btn.dataset.channel;
-    renderModalState();
-  });
-});
+const authEmailInput = document.getElementById("authEmailInput");
+const authEmailError = document.getElementById("authEmailError");
+const authTargetEmail = document.getElementById("authTargetEmail");
+const authDevBanner = document.getElementById("authDevBanner");
+const authDevCode = document.getElementById("authDevCode");
+const authOtpInput = document.getElementById("authOtpInput");
+const authOtpError = document.getElementById("authOtpError");
+const authRememberCheck = document.getElementById("authRememberCheck");
+const authChangeEmailBtn = document.getElementById("authChangeEmailBtn");
+const authResendBtn = document.getElementById("authResendBtn");
+const authResendTimer = document.getElementById("authResendTimer");
 
-copyChecksumBtn.addEventListener("click", async () => {
-  const text = modalChecksum.textContent;
+const authUsernameEmail = document.getElementById("authUsernameEmail");
+const authUsernameInput = document.getElementById("authUsernameInput");
+const authUsernameError = document.getElementById("authUsernameError");
+
+let pendingEmail = "";
+let generatedOtp = "";
+let resendInterval = null;
+
+function getUsers() {
   try {
-    await navigator.clipboard.writeText(text);
-    copyChecksumBtn.textContent = "Copied!";
-    setTimeout(() => {
-      copyChecksumBtn.textContent = "Copy";
-    }, 1600);
+    return JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || "{}");
   } catch {
-    copyChecksumBtn.textContent = "Failed";
+    return {};
+  }
+}
+
+function saveUsers(users) {
+  localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+}
+
+function getSession() {
+  const raw =
+    localStorage.getItem(STORAGE_KEYS.SESSION) ||
+    sessionStorage.getItem(STORAGE_KEYS.SESSION);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+function setSession(user, remember) {
+  const data = JSON.stringify(user);
+  localStorage.removeItem(STORAGE_KEYS.SESSION);
+  sessionStorage.removeItem(STORAGE_KEYS.SESSION);
+  if (remember) {
+    localStorage.setItem(STORAGE_KEYS.SESSION, data);
+  } else {
+    sessionStorage.setItem(STORAGE_KEYS.SESSION, data);
+  }
+}
+
+function clearSession() {
+  localStorage.removeItem(STORAGE_KEYS.SESSION);
+  sessionStorage.removeItem(STORAGE_KEYS.SESSION);
+}
+
+function isAdminEmail(email) {
+  return String(email || "").trim().toLowerCase() === ADMIN_EMAIL;
+}
+
+function renderAuthNav() {
+  const session = getSession();
+  if (!session) {
+    navAuthBtn.classList.remove("hidden");
+    navAccountPill.classList.add("hidden");
+    return;
+  }
+
+  navAuthBtn.classList.add("hidden");
+  navAccountPill.classList.remove("hidden");
+  navUsername.textContent = session.username || session.email.split("@")[0];
+  navAvatar.textContent = (session.username || session.email)[0].toUpperCase();
+
+  const admin = isAdminEmail(session.email);
+  navAdminBadge.classList.toggle("hidden", !admin);
+  openAdminBtn.classList.toggle("hidden", !admin);
+}
+
+function showAuthStep(stepEl) {
+  [authStepEmail, authStepOtp, authStepUsername].forEach((el) => el.classList.add("hidden"));
+  stepEl.classList.remove("hidden");
+}
+
+function openAuthModal() {
+  authEmailError.classList.add("hidden");
+  authOtpError.classList.add("hidden");
+  authUsernameError.classList.add("hidden");
+  showAuthStep(authStepEmail);
+  authModal.classList.add("open");
+  authModal.setAttribute("aria-hidden", "false");
+  setTimeout(() => authEmailInput.focus(), 50);
+}
+
+function closeAuthModal() {
+  authModal.classList.remove("open");
+  authModal.setAttribute("aria-hidden", "true");
+  if (resendInterval) clearInterval(resendInterval);
+}
+
+function generateOneTimeCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const block = () =>
+    Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+  return `${block()} ${block()} ${block()} ${block()}`;
+}
+
+function startResendCountdown() {
+  if (resendInterval) clearInterval(resendInterval);
+  let seconds = 30;
+  authResendBtn.disabled = true;
+  authResendBtn.innerHTML = `Resend in <span id="authResendTimer">${seconds}</span>s`;
+
+  resendInterval = setInterval(() => {
+    seconds -= 1;
+    const timerSpan = document.getElementById("authResendTimer");
+    if (seconds <= 0) {
+      clearInterval(resendInterval);
+      authResendBtn.disabled = false;
+      authResendBtn.textContent = "Resend code";
+    } else if (timerSpan) {
+      timerSpan.textContent = String(seconds);
+    }
+  }, 1000);
+}
+
+async function sendOtpCode(email) {
+  // Try Vercel serverless endpoint first; if running locally, use local preview OTP
+  try {
+    const res = await fetch("/api/send-code", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email }),
+    });
+    if (res.ok) {
+      authDevBanner.classList.add("hidden");
+      generatedOtp = "__SERVER__";
+      return;
+    }
+  } catch {
+    // Local preview fallback
+  }
+
+  generatedOtp = generateOneTimeCode();
+  authDevCode.textContent = generatedOtp;
+  authDevBanner.classList.remove("hidden");
+}
+
+navAuthBtn.addEventListener("click", openAuthModal);
+authCloseBtn.addEventListener("click", closeAuthModal);
+authModal.addEventListener("click", (e) => {
+  if (e.target === authModal) closeAuthModal();
+});
+
+authStepEmail.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const email = authEmailInput.value.trim().toLowerCase();
+  if (!email || !email.includes("@")) {
+    authEmailError.textContent = "Please enter a valid email address.";
+    authEmailError.classList.remove("hidden");
+    return;
+  }
+
+  pendingEmail = email;
+  authTargetEmail.textContent = email;
+  authOtpInput.value = "";
+  authOtpError.classList.add("hidden");
+
+  await sendOtpCode(email);
+  showAuthStep(authStepOtp);
+  startResendCountdown();
+  setTimeout(() => authOtpInput.focus(), 50);
+});
+
+authChangeEmailBtn.addEventListener("click", () => {
+  if (resendInterval) clearInterval(resendInterval);
+  showAuthStep(authStepEmail);
+  authEmailInput.focus();
+});
+
+authResendBtn.addEventListener("click", async () => {
+  await sendOtpCode(pendingEmail);
+  startResendCountdown();
+});
+
+authStepOtp.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const entered = authOtpInput.value.replace(/\s+/g, "").toUpperCase();
+  const expected = generatedOtp.replace(/\s+/g, "").toUpperCase();
+
+  let verified = false;
+  if (generatedOtp === "__SERVER__") {
+    try {
+      const res = await fetch("/api/verify-code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: pendingEmail, code: authOtpInput.value.trim() }),
+      });
+      verified = res.ok;
+    } catch {
+      verified = false;
+    }
+  } else {
+    verified = entered === expected;
+  }
+
+  if (!verified) {
+    authOtpError.textContent = "Invalid one-time code. Please try again.";
+    authOtpError.classList.remove("hidden");
+    return;
+  }
+
+  const users = getUsers();
+  const existing = users[pendingEmail];
+
+  if (existing && existing.username) {
+    setSession(existing, authRememberCheck.checked);
+    renderAuthNav();
+    closeAuthModal();
+  } else {
+    authUsernameEmail.textContent = pendingEmail;
+    authUsernameInput.value = isAdminEmail(pendingEmail) ? "AdminBlaze" : "";
+    showAuthStep(authStepUsername);
+    setTimeout(() => authUsernameInput.focus(), 50);
   }
 });
 
-// FAQ Accordion
+authStepUsername.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const username = authUsernameInput.value.trim();
+  if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) {
+    authUsernameError.textContent = "Use 3–20 letters, numbers, or underscores.";
+    authUsernameError.classList.remove("hidden");
+    return;
+  }
+
+  const users = getUsers();
+  const userRecord = {
+    email: pendingEmail,
+    username,
+    role: isAdminEmail(pendingEmail) ? "admin" : "user",
+    createdAt: new Date().toISOString(),
+  };
+  users[pendingEmail] = userRecord;
+  saveUsers(users);
+  setSession(userRecord, authRememberCheck.checked);
+  renderAuthNav();
+  closeAuthModal();
+});
+
+signOutBtn.addEventListener("click", () => {
+  clearSession();
+  renderAuthNav();
+});
+
+// ---------- Admin Panel (kt5359548@gmail.com only) ----------
+const adminModal = document.getElementById("adminModal");
+const adminCloseBtn = document.getElementById("adminCloseBtn");
+const adminUploadForm = document.getElementById("adminUploadForm");
+const adminVersionInput = document.getElementById("adminVersionInput");
+const adminFileInput = document.getElementById("adminFileInput");
+const adminUploadStatus = document.getElementById("adminUploadStatus");
+const adminUsersCount = document.getElementById("adminUsersCount");
+const adminUsersList = document.getElementById("adminUsersList");
+
+function renderAdminUsers() {
+  const users = Object.values(getUsers());
+  adminUsersCount.textContent = String(users.length);
+  adminUsersList.innerHTML = "";
+
+  if (users.length === 0) {
+    const li = document.createElement("li");
+    li.textContent = "No accounts registered yet.";
+    adminUsersList.appendChild(li);
+    return;
+  }
+
+  users.forEach((u) => {
+    const li = document.createElement("li");
+    li.innerHTML = `<strong>${u.username}</strong><span>${u.email}${u.role === "admin" ? " (Admin)" : ""}</span>`;
+    adminUsersList.appendChild(li);
+  });
+}
+
+openAdminBtn.addEventListener("click", () => {
+  const session = getSession();
+  if (!session || !isAdminEmail(session.email)) return;
+  adminUploadStatus.classList.add("hidden");
+  renderAdminUsers();
+  renderInstallerUI();
+  adminModal.classList.add("open");
+  adminModal.setAttribute("aria-hidden", "false");
+});
+
+adminCloseBtn.addEventListener("click", () => {
+  adminModal.classList.remove("open");
+  adminModal.setAttribute("aria-hidden", "true");
+});
+
+adminModal.addEventListener("click", (e) => {
+  if (e.target === adminModal) {
+    adminModal.classList.remove("open");
+    adminModal.setAttribute("aria-hidden", "true");
+  }
+});
+
+adminUploadForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const session = getSession();
+  if (!session || !isAdminEmail(session.email)) return;
+
+  const file = adminFileInput.files && adminFileInput.files[0];
+  const version = adminVersionInput.value.trim() || "1.2.5";
+  if (!file) return;
+
+  try {
+    await BlazeDB.saveInstaller({
+      version,
+      fileName: file.name,
+      size: file.size,
+      blob: file,
+      uploadedAt: new Date().toISOString(),
+      uploadedBy: session.email,
+    });
+
+    await loadActiveInstaller();
+    adminUploadStatus.textContent = `Published ${file.name} (v${version})! Clicking Download now downloads this file.`;
+    adminUploadStatus.classList.remove("hidden");
+    adminUploadStatus.classList.add("success");
+    adminFileInput.value = "";
+  } catch {
+    adminUploadStatus.textContent = "Failed to save installer file.";
+    adminUploadStatus.classList.remove("hidden", "success");
+  }
+});
+
+// ---------- FAQ, Mobile Menu, Launcher Preview ----------
 document.querySelectorAll(".faq-question").forEach((btn) => {
   btn.addEventListener("click", () => {
     const item = btn.closest(".faq-item");
@@ -289,7 +504,6 @@ document.querySelectorAll(".faq-question").forEach((btn) => {
   });
 });
 
-// Mobile Drawer
 const mobileMenuBtn = document.getElementById("mobileMenuBtn");
 const mobileDrawer = document.getElementById("mobileDrawer");
 
@@ -305,7 +519,6 @@ document.querySelectorAll(".mobile-link").forEach((link) => {
   });
 });
 
-// Launcher Preview Micro-interaction
 const simLaunchBtn = document.getElementById("simLaunchBtn");
 simLaunchBtn.addEventListener("click", () => {
   simLaunchBtn.textContent = "LAUNCHING...";
@@ -319,6 +532,14 @@ simLaunchBtn.addEventListener("click", () => {
   }, 900);
 });
 
-// Initialize on load & sync latest release from GitHub
-renderOSState();
-syncGitHubReleases();
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    closeAuthModal();
+    adminModal.classList.remove("open");
+    adminModal.setAttribute("aria-hidden", "true");
+  }
+});
+
+// Initialize
+renderAuthNav();
+loadActiveInstaller();

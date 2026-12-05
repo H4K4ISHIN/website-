@@ -50,14 +50,14 @@
       </nav>
 
       <div class="nav-actions">
-        <a
-          href="https://github.com/H4K4ISHIN/Blaze-Client"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="btn btn-secondary btn-sm"
-        >
-          GitHub
-        </a>
+        <button class="btn btn-secondary btn-sm" id="navAuthBtn" type="button">Sign in</button>
+        <div class="account-pill hidden" id="navAccountPill">
+          <span class="account-avatar" id="navAvatar">K</span>
+          <span class="account-name" id="navUsername">User</span>
+          <span class="admin-badge hidden" id="navAdminBadge">ADMIN</span>
+          <button class="account-admin-btn hidden" id="openAdminBtn" type="button">Upload .exe</button>
+          <button class="account-signout-btn" id="signOutBtn" type="button" title="Sign out">&times;</button>
+        </div>
         <a href="#download" class="btn btn-primary btn-sm">Download</a>
         <button
           class="mobile-menu-btn"
@@ -88,7 +88,7 @@
         <div class="hero-content">
           <div class="badge">
             <span class="badge-dot"></span>
-            <span id="heroVersionBadge">v1.2.4 Released &bull; Auto-synced with GitHub Releases</span>
+            <span id="heroVersionBadge">v1.2.4 Official Installer &bull; Direct Web Download</span>
           </div>
 
           <h1 class="hero-title">
@@ -481,7 +481,7 @@
       <div class="container cta-inner">
         <div>
           <h2>Ready to feel the difference?</h2>
-          <p id="ctaSubtitle">Download the latest Blaze Client release directly from GitHub.</p>
+          <p id="ctaSubtitle">Download the official Blaze Client installer directly from our servers.</p>
         </div>
         <button class="btn btn-primary btn-lg" id="footerDownloadBtn">
           Download Blaze Client
@@ -502,48 +502,146 @@
         <a href="#performance">Benchmarks</a>
         <a href="#versions">Versions</a>
         <a href="#faq">FAQ</a>
-        <a href="https://github.com/H4K4ISHIN/Blaze-Client/releases" target="_blank" rel="noopener noreferrer">Releases</a>
       </div>
       <p class="footer-copy">&copy; 2026 Blaze Client. All rights reserved.</p>
     </div>
   </footer>
 
-  <!-- Download Modal -->
-  <div class="modal-backdrop" id="downloadModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-    <div class="modal-card">
-      <button class="modal-close" id="modalCloseBtn" aria-label="Close download modal">&times;</button>
-      <div class="modal-header">
-        <span class="badge-dot"></span>
-        <h3 id="modalTitle">Download Blaze Client</h3>
-        <p id="modalSubtitle">v4.2.0 &bull; Windows x64 Installer</p>
-      </div>
+  <!-- Auth Modal (Email + One-Time Code + Username) -->
+  <div class="modal-backdrop" id="authModal" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="auth-card">
+      <button class="modal-close" id="authCloseBtn" aria-label="Close sign in">&times;</button>
 
-      <div class="channel-toggle" role="group" aria-label="Release Channel">
-        <button class="channel-btn active" data-channel="stable">Stable (Recommended)</button>
-        <button class="channel-btn" data-channel="beta">Beta (Early Access)</button>
-      </div>
+      <!-- Step 1: Enter Email -->
+      <form id="authStepEmail" class="auth-step">
+        <h3 class="auth-title">Sign in</h3>
+        <p class="auth-subtitle">Enter your email to continue.</p>
 
-      <div class="modal-box">
-        <div class="modal-file-row">
-          <div>
-            <strong id="modalFileName">BlazeClient-Setup-4.2.0.exe</strong>
-            <span id="modalFileSize">68.4 MB &bull; Signed Binary</span>
-          </div>
-          <a href="#" class="btn btn-primary btn-sm" id="modalDirectDownloadBtn" download>
-            Start Download
-          </a>
+        <label class="auth-label" for="authEmailInput">Email</label>
+        <input
+          id="authEmailInput"
+          class="auth-input"
+          type="email"
+          placeholder="you@example.com"
+          required
+          autocomplete="email"
+        />
+
+        <p class="auth-error hidden" id="authEmailError"></p>
+        <button class="auth-submit-btn" type="submit" id="authContinueBtn">Continue</button>
+      </form>
+
+      <!-- Step 2: Check Your Email (One-time code) -->
+      <form id="authStepOtp" class="auth-step hidden">
+        <h3 class="auth-title">Check your email</h3>
+        <p class="auth-subtitle">
+          Code sent to <strong id="authTargetEmail">you@example.com</strong>.
+        </p>
+
+        <div class="auth-dev-banner hidden" id="authDevBanner">
+          Local preview code: <code id="authDevCode">0000 0000</code>
         </div>
 
-        <div class="checksum-row">
-          <span class="checksum-label">SHA-256:</span>
-          <code id="modalChecksum">e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855</code>
-          <button class="copy-btn" id="copyChecksumBtn" type="button">Copy</button>
+        <label class="auth-label" for="authOtpInput">One-time code</label>
+        <input
+          id="authOtpInput"
+          class="auth-input auth-otp-input"
+          type="text"
+          placeholder="XXXX XXXX XXXX XXXX"
+          required
+          autocomplete="one-time-code"
+        />
+
+        <label class="auth-checkbox-row">
+          <input type="checkbox" id="authRememberCheck" checked />
+          <span>Keep me signed in on this device</span>
+        </label>
+
+        <p class="auth-error hidden" id="authOtpError"></p>
+        <button class="auth-submit-btn" type="submit" id="authVerifyBtn">Sign in</button>
+
+        <div class="auth-footer-row">
+          <button type="button" class="auth-link-btn" id="authChangeEmailBtn">Change email</button>
+          <button type="button" class="auth-link-btn" id="authResendBtn" disabled>
+            Resend in <span id="authResendTimer">30</span>s
+          </button>
+        </div>
+      </form>
+
+      <!-- Step 3: Set Username (for new accounts or editing) -->
+      <form id="authStepUsername" class="auth-step hidden">
+        <h3 class="auth-title">Choose your username</h3>
+        <p class="auth-subtitle">
+          Set your Blaze Client profile name for <strong id="authUsernameEmail"></strong>.
+        </p>
+
+        <label class="auth-label" for="authUsernameInput">Username</label>
+        <input
+          id="authUsernameInput"
+          class="auth-input"
+          type="text"
+          placeholder="BlazePlayer"
+          minlength="3"
+          maxlength="20"
+          pattern="[A-Za-z0-9_]+"
+          required
+        />
+
+        <p class="auth-error hidden" id="authUsernameError"></p>
+        <button class="auth-submit-btn" type="submit">Save &amp; Continue</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Admin Upload Modal (Only for kt5359548@gmail.com) -->
+  <div class="modal-backdrop" id="adminModal" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="auth-card admin-card">
+      <button class="modal-close" id="adminCloseBtn" aria-label="Close admin panel">&times;</button>
+
+      <div class="admin-header">
+        <span class="admin-badge">ADMINISTRATOR</span>
+        <h3 class="auth-title">Launcher File Manager</h3>
+        <p class="auth-subtitle">Signed in as <strong>kt5359548@gmail.com</strong></p>
+      </div>
+
+      <form id="adminUploadForm" class="admin-form">
+        <label class="auth-label" for="adminVersionInput">Version</label>
+        <input
+          id="adminVersionInput"
+          class="auth-input"
+          type="text"
+          placeholder="1.2.5"
+          value="1.2.5"
+          required
+        />
+
+        <label class="auth-label" for="adminFileInput">Upload New Launcher (.exe / .zip / .dmg / .AppImage)</label>
+        <input
+          id="adminFileInput"
+          class="auth-file-input"
+          type="file"
+          accept=".exe,.msi,.zip,.dmg,.AppImage"
+          required
+        />
+
+        <p class="auth-error hidden" id="adminUploadStatus"></p>
+        <button class="auth-submit-btn" type="submit" id="adminUploadBtn">
+          Publish New Installer
+        </button>
+      </form>
+
+      <div class="admin-current-box">
+        <span class="auth-label">Current Active Installer</span>
+        <div class="admin-current-info">
+          <strong id="adminCurrentFile">BlazeClient-Installer.exe</strong>
+          <span id="adminCurrentMeta">v1.2.4 &bull; Default Web Installer</span>
         </div>
       </div>
 
-      <p class="modal-note" id="modalStatusNote">
-        Connected to <a href="https://github.com/H4K4ISHIN/Blaze-Client/releases" target="_blank" rel="noopener noreferrer" style="color: #fdba74; text-decoration: underline;">H4K4ISHIN/Blaze-Client</a>. Downloads always pull the newest GitHub release automatically.
-      </p>
+      <div class="admin-users-box">
+        <span class="auth-label">Registered Accounts (<span id="adminUsersCount">0</span>)</span>
+        <ul class="admin-users-list" id="adminUsersList"></ul>
+      </div>
     </div>
   </div>
 
