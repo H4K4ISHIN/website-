@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blaze Client — Next-Gen FPS &amp; PvP Client</title>
+  <meta
+    name="description"
+    content="Download Blaze Client for Windows, macOS, and Linux. Built for maximum FPS, ultra-low input latency, and customizable HUD modules."
+  />
+  <meta property="og:title" content="Blaze Client — Next-Gen FPS &amp; PvP Client" />
+  <meta
+    property="og:description"
+    content="Experience 3x higher frame rates, instant profile switching, and a sleek modular HUD."
+  />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Ambient Background Glow -->
+  <div class="ambient-glow" aria-hidden="true"></div>
+
+  <!-- Navigation -->
+  <header class="navbar" id="navbar">
+    <div class="container nav-inner">
+      <a href="#" class="brand" aria-label="Blaze Client Home">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M12 2c.5 4.2-2.2 6.4-2.2 9.4 0 1.9 1.4 3.4 3.2 3.4 2.1 0 3.6-1.8 3.6-4.2 0-1.6-.6-3-1.4-4.2 2.8 1.4 4.8 4.4 4.8 7.8 0 4.6-3.6 7.8-8 7.8s-8-3.2-8-7.8C4 9.5 7.4 5.2 12 2z"
+            />
+          </svg>
+        </span>
+        <span class="brand-text">BLAZE <span class="brand-accent">CLIENT</span></span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a href="#features">Features</a>
+        <a href="#performance">Performance</a>
+        <a href="#versions">Versions</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a
+          href="https://github.com/H4K4ISHIN/Blaze-Client"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-secondary btn-sm"
+        >
+          GitHub
+        </a>
+        <a href="#download" class="btn btn-primary btn-sm">Download</a>
+        <button
+          class="mobile-menu-btn"
+          id="mobileMenuBtn"
+          aria-label="Toggle Menu"
+          aria-expanded="false"
+        >
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Drawer -->
+    <div class="mobile-drawer" id="mobileDrawer">
+      <a href="#features" class="mobile-link">Features</a>
+      <a href="#performance" class="mobile-link">Performance</a>
+      <a href="#versions" class="mobile-link">Versions</a>
+      <a href="#faq" class="mobile-link">FAQ</a>
+      <a href="#download" class="btn btn-primary mobile-link">Download Now</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-content">
+          <div class="badge">
+            <span class="badge-dot"></span>
+            <span id="heroVersionBadge">v1.2.4 Released &bull; Auto-synced with GitHub Releases</span>
+          </div>
+
+          <h1 class="hero-title">
+            Ignite Your <span class="text-gradient">Frame Rate.</span><br />
+            Dominate Every Match.
+          </h1>
+
+          <p class="hero-subtitle">
+            Blaze Client is a lightweight, performance-first launcher and PvP client engineered for
+            competitive players. Zero bloat, instant launch times, and 50+ built-in HUD mods.
+          </p>
+
+          <div class="hero-cta" id="download">
+            <button class="btn btn-primary btn-lg" id="primaryDownloadBtn">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0 0l-4-4m4 4l4-4M4 20h16" />
+              </svg>
+              <span id="primaryDownloadLabel">Download for Windows</span>
+            </button>
+
+            <a href="#features" class="btn btn-secondary btn-lg">Explore Features</a>
+          </div>
+
+          <!-- OS Selector Pills -->
+          <div class="os-selector" role="tablist" aria-label="Select Operating System">
+            <button class="os-pill active" data-os="windows" role="tab" aria-selected="true">
+              Windows (x64)
+            </button>
+            <button class="os-pill" data-os="macos" role="tab" aria-selected="false">
+              macOS (Universal)
+            </button>
+            <button class="os-pill" data-os="linux" role="tab" aria-selected="false">
+              Linux (AppImage)
+            </button>
+          </div>
+
+          <p class="hero-meta" id="heroMetaText">
+            Installer: <code>BlazeClient-Installer.exe</code> &bull; 71.4 MB &bull; Windows 10/11
+          </p>
+        </div>
+
+        <!-- Launcher Preview Mockup -->
+        <div class="hero-visual">
+          <div class="launcher-card">
+            <div class="launcher-topbar">
+              <div class="window-dots">
+                <span class="dot red"></span>
+                <span class="dot yellow"></span>
+                <span class="dot green"></span>
+              </div>
+              <span class="launcher-title" id="launcherVersionLabel">Blaze Launcher v1.2.4</span>
+              <span class="status-pill">ONLINE</span>
+            </div>
+
+            <div class="launcher-body">
+              <div class="launcher-sidebar">
+                <div class="sidebar-item active">Home</div>
+                <div class="sidebar-item">Profiles</div>
+                <div class="sidebar-item">Mods (54)</div>
+                <div class="sidebar-item">Cosmetics</div>
+                <div class="sidebar-item">Settings</div>
+              </div>
+
+              <div class="launcher-main">
+                <div class="profile-banner">
+                  <div>
+                    <span class="banner-tag">ACTIVE PROFILE</span>
+                    <h3>Competitive 1.8.9 + FPS</h3>
+                    <p>Opti-Engine &bull; Low Latency Mode &bull; 4GB RAM</p>
+                  </div>
+                  <button class="launch-sim-btn" id="simLaunchBtn">LAUNCH</button>
+                </div>
+
+                <div class="stats-row">
+                  <div class="stat-box">
+                    <span class="stat-label">AVG FPS</span>
+                    <span class="stat-value accent">640+</span>
+                  </div>
+                  <div class="stat-box">
+                    <span class="stat-label">INPUT DELAY</span>
+                    <span class="stat-value">1.2 ms</span>
+                  </div>
+                  <div class="stat-box">
+                    <span class="stat-label">RAM USAGE</span>
+                    <span class="stat-value">1.4 GB</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Trust / Metrics Strip -->
+    <section class="metrics-strip">
+      <div class="container metrics-grid">
+        <div class="metric">
+          <span class="metric-num">250K+</span>
+          <span class="metric-desc">Active Monthly Players</span>
+        </div>
+        <div class="metric">
+          <span class="metric-num">3.2x</span>
+          <span class="metric-desc">Average FPS Boost</span>
+        </div>
+        <div class="metric">
+          <span class="metric-num">&lt; 4s</span>
+          <span class="metric-desc">Cold Launch Time</span>
+        </div>
+        <div class="metric">
+          <span class="metric-num">100%</span>
+          <span class="metric-desc">Server &amp; Anti-Cheat Safe</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">BUILT FOR SPEED</span>
+          <h2>Everything you need, nothing you don&rsquo;t.</h2>
+          <p>Designed from the ground up to eliminate micro-stutters and give you full visual control.</p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+            </div>
+            <h3>Blaze Render Engine</h3>
+            <p>
+              Rewritten chunk meshing and entity culling pipeline that cuts frame-time spikes by up
+              to 70% in crowded lobbies.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="7" height="7" rx="1" />
+                <rect x="14" y="3" width="7" height="7" rx="1" />
+                <rect x="3" y="14" width="7" height="7" rx="1" />
+                <rect x="14" y="14" width="7" height="7" rx="1" />
+              </svg>
+            </div>
+            <h3>Modular HUD Editor</h3>
+            <p>
+              Drag, snap, scale, and theme Keystrokes, CPS, Armor Status, Ping, and Coordinates with
+              zero performance overhead.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                />
+              </svg>
+            </div>
+            <h3>Anti-Cheat Compliant</h3>
+            <p>
+              Strictly cosmetic and performance-focused. Verified safe for Hypixel, Minemen, and
+              major competitive networks.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M4 7v10c0 2 1 3 3 3h10c2 0 3-1 3-3V7c0-2-1-3-3-3H7c-2 0-3 1-3 3z"
+                />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-3-3v6" />
+              </svg>
+            </div>
+            <h3>One-Click Profiles</h3>
+            <p>
+              Switch between 1.8.9 PvP, 1.20+ SMP, and Crystal setups instantly with isolated
+              resource packs and keybinds.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"
+                />
+              </svg>
+            </div>
+            <h3>Cloud Config Sync</h3>
+            <p>
+              Back up your HUD layout, mod toggles, and crosshair presets automatically and load them
+              on any PC.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
+              </svg>
+            </div>
+            <h3>Auto-Updated &amp; Signed</h3>
+            <p>
+              Delta updates download in seconds in the background. Every installer binary is
+              cryptographically verified.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Performance Comparison -->
+    <section class="section section-alt" id="performance">
+      <div class="container perf-grid">
+        <div class="perf-copy">
+          <span class="section-eyebrow">BENCHMARKS</span>
+          <h2>Built to outrun the competition.</h2>
+          <p>
+            Tested on Ryzen 5 5600X &amp; RTX 3060 at 1080p, 16-chunk render distance in a 100-player
+            lobby.
+          </p>
+          <ul class="perf-list">
+            <li>Up to <strong>3.2x higher average FPS</strong> than Vanilla</li>
+            <li><strong>42% lower RAM footprint</strong> with smart GC tuning</li>
+            <li><strong>Zero frame-pacing stutters</strong> during rapid chunk loads</li>
+          </ul>
+        </div>
+
+        <div class="perf-bars">
+          <div class="bar-item">
+            <div class="bar-header">
+              <span>Blaze Client v4.2</span>
+              <span class="bar-score accent">648 FPS</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill blaze" style="width: 96%"></div>
+            </div>
+          </div>
+
+          <div class="bar-item">
+            <div class="bar-header">
+              <span>Other PvP Clients</span>
+              <span class="bar-score">410 FPS</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill muted" style="width: 62%"></div>
+            </div>
+          </div>
+
+          <div class="bar-item">
+            <div class="bar-header">
+              <span>Vanilla + OptiFine</span>
+              <span class="bar-score">285 FPS</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill muted" style="width: 44%"></div>
+            </div>
+          </div>
+
+          <div class="bar-item">
+            <div class="bar-header">
+              <span>Vanilla Minecraft</span>
+              <span class="bar-score">198 FPS</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill muted" style="width: 30%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Supported Versions -->
+    <section class="section" id="versions">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">COMPATIBILITY</span>
+          <h2>Every era of Minecraft, supported.</h2>
+          <p>Select your preferred version directly inside the Blaze Launcher.</p>
+        </div>
+
+        <div class="versions-grid">
+          <div class="version-card">
+            <span class="version-tag">LEGACY PVP</span>
+            <h3>1.8.9</h3>
+            <p>Classic combat mechanics, 1.7 animations, and ultra-lightweight memory profile.</p>
+          </div>
+          <div class="version-card">
+            <span class="version-tag">TOURNAMENT</span>
+            <h3>1.12.2</h3>
+            <p>Rock-solid stability for modded networks and classic anarchy/SMP servers.</p>
+          </div>
+          <div class="version-card">
+            <span class="version-tag">CRYSTAL &amp; SMP</span>
+            <h3>1.20.4</h3>
+            <p>Modern combat optimizations with Sodium-grade rendering performance.</p>
+          </div>
+          <div class="version-card">
+            <span class="version-tag">LATEST</span>
+            <h3>1.21.4</h3>
+            <p>Full support for the newest blocks, realms, and multiplayer servers.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section section-alt" id="faq">
+      <div class="container faq-container">
+        <div class="section-header">
+          <span class="section-eyebrow">FAQ</span>
+          <h2>Frequently Asked Questions</h2>
+        </div>
+
+        <div class="faq-list">
+          <div class="faq-item">
+            <button class="faq-question" aria-expanded="false">
+              <span>Is Blaze Client free to download and use?</span>
+              <span class="faq-chevron">+</span>
+            </button>
+            <div class="faq-answer">
+              <p>
+                Yes! All performance optimizations, built-in PvP/HUD mods, and profile management
+                features are 100% free forever. Optional cosmetics are available to support
+                development.
+              </p>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-question" aria-expanded="false">
+              <span>Do I need a legitimate Minecraft account?</span>
+              <span class="faq-chevron">+</span>
+            </button>
+            <div class="faq-answer">
+              <p>
+                Yes. Blaze Client uses official Microsoft OAuth authentication and requires a valid
+                Minecraft: Java Edition license.
+              </p>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-question" aria-expanded="false">
+              <span>Can I get banned for using Blaze Client?</span>
+              <span class="faq-chevron">+</span>
+            </button>
+            <div class="faq-answer">
+              <p>
+                No. Blaze Client contains zero unfair gameplay advantages and automatically disables
+                any server-restricted visual modules when joining partnered networks.
+              </p>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-question" aria-expanded="false">
+              <span>How do I install it on my PC?</span>
+              <span class="faq-chevron">+</span>
+            </button>
+            <div class="faq-answer">
+              <p>
+                Click the Download button above, run the installer for your OS, sign in with your
+                Microsoft account, pick your Minecraft version, and hit Launch.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Final CTA -->
+    <section class="cta-banner">
+      <div class="container cta-inner">
+        <div>
+          <h2>Ready to feel the difference?</h2>
+          <p id="ctaSubtitle">Download the latest Blaze Client release directly from GitHub.</p>
+        </div>
+        <button class="btn btn-primary btn-lg" id="footerDownloadBtn">
+          Download Blaze Client
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="brand-text">BLAZE <span class="brand-accent">CLIENT</span></span>
+        <p>Not affiliated with Mojang AB or Microsoft Corporation.</p>
+      </div>
+      <div class="footer-links">
+        <a href="#features">Features</a>
+        <a href="#performance">Benchmarks</a>
+        <a href="#versions">Versions</a>
+        <a href="#faq">FAQ</a>
+        <a href="https://github.com/H4K4ISHIN/Blaze-Client/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+      </div>
+      <p class="footer-copy">&copy; 2026 Blaze Client. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <!-- Download Modal -->
+  <div class="modal-backdrop" id="downloadModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <button class="modal-close" id="modalCloseBtn" aria-label="Close download modal">&times;</button>
+      <div class="modal-header">
+        <span class="badge-dot"></span>
+        <h3 id="modalTitle">Download Blaze Client</h3>
+        <p id="modalSubtitle">v4.2.0 &bull; Windows x64 Installer</p>
+      </div>
+
+      <div class="channel-toggle" role="group" aria-label="Release Channel">
+        <button class="channel-btn active" data-channel="stable">Stable (Recommended)</button>
+        <button class="channel-btn" data-channel="beta">Beta (Early Access)</button>
+      </div>
+
+      <div class="modal-box">
+        <div class="modal-file-row">
+          <div>
+            <strong id="modalFileName">BlazeClient-Setup-4.2.0.exe</strong>
+            <span id="modalFileSize">68.4 MB &bull; Signed Binary</span>
+          </div>
+          <a href="#" class="btn btn-primary btn-sm" id="modalDirectDownloadBtn" download>
+            Start Download
+          </a>
+        </div>
+
+        <div class="checksum-row">
+          <span class="checksum-label">SHA-256:</span>
+          <code id="modalChecksum">e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855</code>
+          <button class="copy-btn" id="copyChecksumBtn" type="button">Copy</button>
+        </div>
+      </div>
+
+      <p class="modal-note" id="modalStatusNote">
+        Connected to <a href="https://github.com/H4K4ISHIN/Blaze-Client/releases" target="_blank" rel="noopener noreferrer" style="color: #fdba74; text-decoration: underline;">H4K4ISHIN/Blaze-Client</a>. Downloads always pull the newest GitHub release automatically.
+      </p>
+    </div>
+  </div>
+
+  <script src="./script.js"></script>
+</body>
+</html>
