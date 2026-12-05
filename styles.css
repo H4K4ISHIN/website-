@@ -1322,3 +1322,127 @@ a {
 .admin-users-list li span {
   color: var(--text-muted);
 }
+
+/* Navbar Account Trigger & Dropdown (matches screenshot) */
+.account-menu-wrap {
+  position: relative;
+}
+
+.account-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 9px;
+  padding: 6px 12px;
+  color: var(--text);
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.account-trigger:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.account-trigger-icon {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+}
+
+.account-trigger-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.account-trigger-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.18;
+}
+
+.account-trigger-text strong {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.account-trigger-text small {
+  font-size: 0.69rem;
+  color: var(--text-dim);
+}
+
+.account-chevron {
+  width: 14px;
+  height: 14px;
+  color: var(--text-muted);
+  margin-left: 2px;
+}
+
+.account-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 230px;
+  background: #121218;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 8px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+  z-index: 80;
+}
+
+.account-dropdown-header {
+  padding: 8px 10px 10px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 6px;
+}
+
+.account-dropdown-header strong {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.account-dropdown-header span {
+  display: block;
+  font-size: 0.76rem;
+  color: var(--text-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.account-dropdown-header .admin-badge {
+  display: inline-block;
+  margin-top: 6px;
+}
+
+.dropdown-item {
+  width: 100%;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 500;
+  text-align: left;
+  padding: 9px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.dropdown-item:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+}
+
+.dropdown-item.danger:hover {
+  background: rgba(239, 68, 68, 0.14);
+  color: #fca5a5;
+}

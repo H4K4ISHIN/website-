@@ -50,14 +50,42 @@
       </nav>
 
       <div class="nav-actions">
-        <button class="btn btn-secondary btn-sm" id="navAuthBtn" type="button">Sign in</button>
-        <div class="account-pill hidden" id="navAccountPill">
-          <span class="account-avatar" id="navAvatar">K</span>
-          <span class="account-name" id="navUsername">User</span>
-          <span class="admin-badge hidden" id="navAdminBadge">ADMIN</span>
-          <button class="account-admin-btn hidden" id="openAdminBtn" type="button">Upload .exe</button>
-          <button class="account-signout-btn" id="signOutBtn" type="button" title="Sign out">&times;</button>
+        <div class="account-menu-wrap" id="accountMenuWrap">
+          <button
+            class="account-trigger"
+            id="accountTriggerBtn"
+            type="button"
+            aria-expanded="false"
+            aria-haspopup="true"
+          >
+            <span class="account-trigger-icon" id="navAvatar" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+            </span>
+            <span class="account-trigger-text">
+              <strong id="navTriggerTitle">Login</strong>
+              <small id="navTriggerSub">Account &amp; profile</small>
+            </span>
+            <svg class="account-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
+
+          <!-- Dropdown when signed in -->
+          <div class="account-dropdown hidden" id="accountDropdown">
+            <div class="account-dropdown-header">
+              <strong id="dropdownUsername">User</strong>
+              <span id="dropdownEmail">user@example.com</span>
+              <span class="admin-badge hidden" id="navAdminBadge">ADMIN</span>
+            </div>
+            <button class="dropdown-item" id="changeUsernameBtn" type="button">Change username</button>
+            <button class="dropdown-item hidden" id="openAdminBtn" type="button">Upload Launcher (.exe)</button>
+            <button class="dropdown-item danger" id="signOutBtn" type="button">Sign out</button>
+          </div>
         </div>
+
         <a href="#download" class="btn btn-primary btn-sm">Download</a>
         <button
           class="mobile-menu-btn"

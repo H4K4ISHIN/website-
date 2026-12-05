@@ -142,10 +142,14 @@ primaryDownloadBtn.addEventListener("click", triggerDirectDownload);
 footerDownloadBtn.addEventListener("click", triggerDirectDownload);
 
 // ---------- Account System (Email + One-Time Code + Username + Admin) ----------
-const navAuthBtn = document.getElementById("navAuthBtn");
-const navAccountPill = document.getElementById("navAccountPill");
-const navAvatar = document.getElementById("navAvatar");
-const navUsername = document.getElementById("navUsername");
+const accountMenuWrap = document.getElementById("accountMenuWrap");
+const accountTriggerBtn = document.getElementById("accountTriggerBtn");
+const accountDropdown = document.getElementById("accountDropdown");
+const navTriggerTitle = document.getElementById("navTriggerTitle");
+const navTriggerSub = document.getElementById("navTriggerSub");
+const dropdownUsername = document.getElementById("dropdownUsername");
+const dropdownEmail = document.getElementById("dropdownEmail");
+const changeUsernameBtn = document.getElementById("changeUsernameBtn");
 const navAdminBadge = document.getElementById("navAdminBadge");
 const openAdminBtn = document.getElementById("openAdminBtn");
 const signOutBtn = document.getElementById("signOutBtn");
@@ -222,18 +226,25 @@ function isAdminEmail(email) {
 
 function renderAuthNav() {
   const session = getSession();
+  accountDropdown.classList.add("hidden");
+  accountTriggerBtn.setAttribute("aria-expanded", "false");
+
   if (!session) {
-    navAuthBtn.classList.remove("hidden");
-    navAccountPill.classList.add("hidden");
+    navTriggerTitle.textContent = "Login";
+    navTriggerSub.textContent = "Account & profile";
+    navAdminBadge.classList.add("hidden");
+    openAdminBtn.classList.add("hidden");
     return;
   }
 
-  navAuthBtn.classList.add("hidden");
-  navAccountPill.classList.remove("hidden");
-  navUsername.textContent = session.username || session.email.split("@")[0];
-  navAvatar.textContent = (session.username || session.email)[0].toUpperCase();
-
+  const displayName = session.username || session.email.split("@")[0];
   const admin = isAdminEmail(session.email);
+
+  navTriggerTitle.textContent = displayName;
+  navTriggerSub.textContent = admin ? "Administrator" : "Account & profile";
+  dropdownUsername.textContent = displayName;
+  dropdownEmail.textContent = session.email;
+
   navAdminBadge.classList.toggle("hidden", !admin);
   openAdminBtn.classList.toggle("hidden", !admin);
 }
@@ -307,7 +318,38 @@ async function sendOtpCode(email) {
   authDevBanner.classList.remove("hidden");
 }
 
-navAuthBtn.addEventListener("click", openAuthModal);
+accountTriggerBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  const session = getSession();
+  if (!session) {
+    openAuthModal();
+    return;
+  }
+  const isOpen = !accountDropdown.classList.toggle("hidden");
+  accountTriggerBtn.setAttribute("aria-expanded", String(isOpen));
+});
+
+document.addEventListener("click", (e) => {
+  if (!accountMenuWrap.contains(e.target)) {
+    accountDropdown.classList.add("hidden");
+    accountTriggerBtn.setAttribute("aria-expanded", "false");
+  }
+});
+
+changeUsernameBtn.addEventListener("click", () => {
+  const session = getSession();
+  if (!session) return;
+  accountDropdown.classList.add("hidden");
+  pendingEmail = session.email;
+  authUsernameEmail.textContent = session.email;
+  authUsernameInput.value = session.username || "";
+  authUsernameError.classList.add("hidden");
+  showAuthStep(authStepUsername);
+  authModal.classList.add("open");
+  authModal.setAttribute("aria-hidden", "false");
+  setTimeout(() => authUsernameInput.focus(), 50);
+});
+
 authCloseBtn.addEventListener("click", closeAuthModal);
 authModal.addEventListener("click", (e) => {
   if (e.target === authModal) closeAuthModal();
